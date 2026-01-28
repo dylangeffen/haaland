@@ -51,28 +51,10 @@ function isSpecialName(input) {
     }
 
     // Check Levenshtein distance for typos
-    // Allow up to 2 character differences for minor typos
+    // Allow only 1 character difference for minor typos
     const distance = levenshteinDistance(normalizedInput, normalizedTarget);
-    if (distance <= 2) {
+    if (distance <= 1) {
         return true;
-    }
-
-    // Also check if input contains the name with some variations
-    const variations = [
-        "קשתאגמון",
-        "קשת אגמן",
-        "קשתאגמן",
-        "קשת אגמונ",
-        "קשת  אגמון", // double space
-        "קשת אגמוון",
-        "קשט אגמון",
-        "קשת עגמון"
-    ];
-
-    for (const variation of variations) {
-        if (normalizedInput === normalizeHebrew(variation)) {
-            return true;
-        }
     }
 
     return false;
