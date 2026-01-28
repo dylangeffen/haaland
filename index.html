@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>איזה כדורגלן אתה?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #1a472a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1a472a;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .input-container {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.3rem;
+            border: 3px solid #1a472a;
+            border-radius: 10px;
+            text-align: center;
+            direction: rtl;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #2d5a3d;
+            box-shadow: 0 0 15px rgba(26, 71, 42, 0.3);
+        }
+
+        button {
+            background: linear-gradient(135deg, #1a472a, #2d5a3d);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(26, 71, 42, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .player-image {
+            width: 250px;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 5px solid #1a472a;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .player-name {
+            font-size: 2rem;
+            color: #1a472a;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .special-result .player-name {
+            color: #c0392b;
+            font-size: 2.5rem;
+        }
+
+        .special-result .player-image {
+            border-color: #c0392b;
+        }
+
+        .try-again {
+            margin-top: 20px;
+            background: linear-gradient(135deg, #666, #888);
+        }
+
+        .football-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .error-msg {
+            color: #c0392b;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="football-icon">⚽</div>
+        <h1>איזה כדורגלן אתה?</h1>
+        <p class="subtitle">הכנס את שמך בעברית וגלה!</p>
+
+        <div class="input-container">
+            <input type="text" id="nameInput" placeholder="הכנס את שמך כאן..." autofocus>
+            <p class="error-msg" id="errorMsg">נא להכניס שם בעברית</p>
+        </div>
+
+        <button id="submitBtn">גלה את הכדורגלן שלך!</button>
+
+        <div class="result" id="result">
+            <img class="player-image" id="playerImage" src="" alt="תמונת שחקן">
+            <p class="player-name" id="playerName"></p>
+            <button class="try-again" id="tryAgain">נסה שם אחר</button>
+        </div>
+    </div>
+
+    <script src="footballers.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
