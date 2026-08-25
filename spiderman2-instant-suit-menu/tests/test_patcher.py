@@ -183,3 +183,105 @@ class TestReportRendering(unittest.TestCase):
         text = self.report.render()
         self.assertEqual(text.count("->"), self.report.changed)
         self.assertNotIn("... and", text)
+
+
+class TestMenuGates(unittest.TestCase):
+    def setUp(self):
+        self.doc = make_document()
+
+    def front_end(self):
+        return self.doc["DATA"]["FrontEndTuning"]
+
+    def test_menu_gates_are_found_but_not_flipped_in_suits_scope(self):
+        report = patcher.patch(self.doc, scope="suits")
+        self.assertEqual(self.front_end()["SuitsMenuUnlocked"], False)
+        self.assertEqual(self.front_end()["SuitMenuLocked"], True)
+        paths = [path for path, _, applied in report.menu_gates]
+        self.assertTrue(any("SuitsMenuUnlocked" in p for p in paths), paths)
+        self.assertFalse(any(applied for _, _, applied in report.menu_gates))
+
+    def test_menu_scope_flips_them(self):
+        report = patcher.patch(self.doc, scope="menu")
+        self.assertTrue(self.front_end()["SuitsMenuUnlocked"])
+        self.assertTrue(self.front_end()["CanChangeSuit"])
+        self.assertTrue(all(applied for _, _, applied in report.menu_gates))
+
+    def test_locked_named_flags_are_inverted_not_set_true(self):
+        patcher.patch(self.doc, scope="menu")
+        # "SuitMenuLocked" must go False, while "SuitsMenuUnlocked" goes True.
+        self.assertFalse(self.front_end()["SuitMenuLocked"])
+        self.assertTrue(self.front_end()["SuitsMenuUnlocked"])
+
+    def test_unlocked_is_not_treated_as_locked_sense(self):
+        self.assertFalse(patcher.MENU_GATE_LOCKED_SENSE.fullmatch("SuitsMenuUnlocked"))
+        self.assertTrue(patcher.MENU_GATE_LOCKED_SENSE.fullmatch("SuitMenuLocked"))
+
+    def test_all_scope_flips_them_too(self):
+        patcher.patch(self.doc, scope="all")
+        self.assertTrue(self.front_end()["SuitsMenuUnlocked"])
+
+    def test_menu_gate_changes_are_reported_as_changes(self):
+        report = patcher.patch(self.doc, scope="menu")
+        rules = report.by_rule()
+        self.assertIn("menu_gate", rules)
+        self.assertEqual(rules["menu_gate"], 3)
+        self.assertIn("Suit-menu availability gates FLIPPED", report.render())
+
+    def test_suits_scope_render_tells_you_the_flag_exists(self):
+        report = patcher.patch(self.doc, scope="suits")
+        self.assertIn("found but not applied", report.render())
+        self.assertIn("--scope menu", report.render())
+
+    def test_inspect_reports_menu_flags(self):
+        text = patcher.inspect(self.doc)
+        self.assertIn("Suit-menu availability flags found", text)
+        self.assertIn("SuitsMenuUnlocked", text)
+
+    def test_inspect_says_so_when_no_menu_flag_exists(self):
+        doc = make_document()
+        del doc["DATA"]["FrontEndTuning"]
+        text = patcher.inspect(doc)
+        self.assertIn("No suit-menu availability flag found", text)
+        self.assertIn("mission/story logic", text)
+
+    def test_menu_scope_is_idempotent(self):
+        patcher.patch(self.doc, scope="menu")
+        snapshot = copy.deepcopy(self.doc)
+        second = patcher.patch(self.doc, scope="menu")
+        self.assertEqual(self.doc, snapshot)
+        self.assertEqual(second.changed, 0)
+
+
+class TestSearch(unittest.TestCase):
+    def setUp(self):
+        self.doc = make_document()
+
+    def test_finds_keys_by_regex(self):
+        hits = patcher.search(self.doc, "menu")
+        paths = [p for p, _ in hits]
+        self.assertTrue(any("SuitsMenuUnlocked" in p for p in paths), paths)
+        self.assertTrue(any("SuitMenuLocked" in p for p in paths), paths)
+
+    def test_reports_full_paths_with_indices(self):
+        hits = patcher.search(self.doc, "^TokenCost$")
+        self.assertEqual(hits, [("SuitList.Suits[0].TokenCost", 0),
+                                ("SuitList.Suits[1].TokenCost", 40),
+                                ("GadgetList.Gadgets[0].TokenCost", 10)])
+
+    def test_containers_are_summarized_not_dumped(self):
+        hits = dict(patcher.search(self.doc, "^Styles$"))
+        self.assertEqual(hits["SuitList.Suits[2].Styles"], "<list>")
+
+    def test_value_matching_is_opt_in(self):
+        self.assertEqual(patcher.search(self.doc, "m_act2_symbiote"), [])
+        hits = patcher.search(self.doc, "m_act2_symbiote", match_values=True)
+        self.assertEqual(hits, [("SuitList.Suits[1].UnlockMission",
+                                 "m_act2_symbiote")])
+
+    def test_no_match_returns_empty(self):
+        self.assertEqual(patcher.search(self.doc, "zzz_nothing"), [])
+
+    def test_search_does_not_mutate(self):
+        snapshot = copy.deepcopy(self.doc)
+        patcher.search(self.doc, ".*", match_values=True)
+        self.assertEqual(self.doc, snapshot)

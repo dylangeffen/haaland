@@ -123,6 +123,22 @@ def cmd_pack(args):
     return 0
 
 
+def cmd_search(args):
+    document, _ = _load_json_document(args.input, args.converter)
+    hits = patcher.search(document, args.pattern, match_values=args.values)
+    if not hits:
+        print("No key%s matching %r."
+              % (" or value" if args.values else "", args.pattern))
+        return 1
+    print("%d match%s for %r:"
+          % (len(hits), "" if len(hits) == 1 else "es", args.pattern))
+    for path, value in hits[:args.limit]:
+        print("  %s = %r" % (path, value))
+    if len(hits) > args.limit:
+        print("  ... and %d more" % (len(hits) - args.limit))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -144,9 +160,12 @@ def main(argv=None):
     add_common(p_build)
     p_build.add_argument("-o", "--output", default=DEFAULT_OUTPUT,
                          help="output .stage path (default: %s)" % DEFAULT_OUTPUT)
-    p_build.add_argument("--scope", choices=("suits", "all"), default="suits",
+    p_build.add_argument("--scope", choices=("suits", "menu", "all"),
+                         default="suits",
                          help="'suits' patches only the suit menu (default); "
-                              "'all' unlocks gadgets/skills too")
+                              "'menu' also flips any suit-menu availability "
+                              "flag found anywhere; 'all' unlocks "
+                              "gadgets/skills too")
     p_build.add_argument("--clear-mission-gates", action="store_true",
                          help="also blank story-mission requirements (risky)")
     p_build.add_argument("--dry-run", action="store_true",
@@ -167,6 +186,15 @@ def main(argv=None):
     p_pack.add_argument("--author", default="")
     p_pack.add_argument("--mod-version", default="1.0.0")
     p_pack.set_defaults(func=cmd_pack)
+
+    p_search = sub.add_parser(
+        "search", help="grep the config tree for keys (or values) by regex")
+    add_common(p_search)
+    p_search.add_argument("pattern", help="regex matched against key names")
+    p_search.add_argument("--values", action="store_true",
+                          help="also match against string values")
+    p_search.add_argument("--limit", type=int, default=200)
+    p_search.set_defaults(func=cmd_search)
 
     args = parser.parse_args(argv)
     try:

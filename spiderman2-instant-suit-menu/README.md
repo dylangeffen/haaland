@@ -11,18 +11,45 @@ file is a list of suits with visibility flags, level requirements and token
 costs. This mod rewrites those: every suit is un-hidden, every level gate drops
 to zero, every cost drops to zero.
 
-**The one thing a config mod cannot do is open the menu earlier than the game
-does.** Whether the suit menu is available at all is driven by story
-progression — during the Sandman prologue the menu is simply not up yet, and no
-edit to the progression config changes that. So the honest description is:
+### Can it open the menu *instantly*, during the prologue?
 
-> The moment the game first hands you the suit menu (right after the prologue),
-> everything is already in it and nothing costs anything.
+Maybe — and the tool will tell you rather than guess.
 
-Moving the menu earlier than that would mean hooking game code — a native
-`.script` DLL, not a config mod. If that's what you're after, this isn't it,
-and I'd want to say so up front rather than ship something that quietly
-under-delivers.
+Whether the suit menu is available at all appears to be driven by story
+progression: during the Sandman prologue the menu simply isn't up yet. Every
+published mod in this space stops at "after the Act 1 Sandman mission", which
+is a strong hint the gate is mission logic, not config.
+
+**But that's an inference, not a fact I could verify without the game.** So the
+tool hunts for it directly. `inspect` scans the whole config for a suit-menu
+*availability* flag — something like `SuitsMenuUnlocked` or `CanChangeSuit` —
+and tells you one of two things:
+
+- **A flag exists** → `--scope menu` flips it, and you likely get the menu
+  immediately. That would be the real "instantly".
+- **No flag exists** → the menu is opened by mission/story logic, and no config
+  mod can move it. Getting it earlier would need a native `.script` DLL hooking
+  game code, which is a different kind of mod entirely.
+
+If it's the second case, the honest description of what you get is:
+
+> The moment the game first hands you the suit menu, everything is already in
+> it and nothing costs anything.
+
+I'd rather the tool answer that question against your actual files than have me
+promise "instant" and ship something that quietly under-delivers.
+
+### Hunting the gate yourself
+
+`search` greps the config tree by regex, which is how you go looking for a gate
+the built-in patterns miss:
+
+```
+python build_mod.py search system_progression.config "menu|unlock|prologue" --converter …
+python build_mod.py search system_progression.config "sandman" --values --converter …
+```
+
+Send me what it prints and I can extend the rules to match.
 
 ## Why you have to build it rather than just download it
 
@@ -82,7 +109,8 @@ refresh, tick it, hit **Install**.
 
 | Flag | What it does |
 | --- | --- |
-| `--scope suits` | *(default)* only touches the suit menu |
+| `--scope suits` | *(default)* only touches the suit list |
+| `--scope menu` | also flips any suit-menu *availability* flag found anywhere — the shot at "instantly" |
 | `--scope all` | also unlocks gadgets, skills and anything else gate-shaped |
 | `--clear-mission-gates` | blanks story-mission requirements too — riskier, off by default |
 | `--dry-run` | report changes, write nothing |
@@ -145,6 +173,6 @@ touches instead of hardcoding a guess — and why `inspect` exists.
 python -m unittest discover -s . -p 'test_*.py'
 ```
 
-63 tests. They cover the CRC64 against its real vector, the patch rules, the
+79 tests. They cover the CRC64 against its real vector, the patch rules, the
 `.stage` layout, and the full `.config → json → patch → json → .stage` pipeline
 driven through a stand-in converter.

@@ -63,6 +63,24 @@ RULES = [
          0, "make it free"),
 ]
 
+# Fields that look like they gate whether the suit menu is *available at all*,
+# as opposed to what is in it. If such a flag exists anywhere in this config,
+# it is the only realistic way to get the menu open before the game hands it to
+# you -- so these are hunted across the whole file, not just the suit list.
+MENU_GATE = re.compile(
+    r"(suits?_?menu|menu_?suits?)_?(unlocked|available|enabled|locked|active)?|"
+    r"(can|allow|enable)_?(change|swap|select|switch)_?suits?|"
+    r"suits?_?(change|swap|select|switch)_?(allowed|enabled|unlocked|available)|"
+    r"(front_?end|ui|hud)_?suits?_?(unlocked|available|enabled)|"
+    r"suits?_?(unlocked|available|enabled)_?(at_?start|from_?start|by_?default)",
+    re.IGNORECASE,
+)
+
+# Values a menu gate is forced to, by the shape of its name.
+# "...Locked" means the flag is inverted -- but "...Unlocked" does not, so the
+# lookbehind is load-bearing.
+MENU_GATE_LOCKED_SENSE = re.compile(r".*(?<!un)locked$", re.IGNORECASE)
+
 # Fields that look like story gates. Blanking a mission name is far more likely
 # to break progression than zeroing a number, so these are reported by default
 # and only changed when explicitly requested.
@@ -90,6 +108,7 @@ class PatchReport:
     def __init__(self):
         self.changes = []
         self.mission_gates = []
+        self.menu_gates = []
         self.suits_seen = 0
         self.suit_names = []
 
@@ -120,6 +139,21 @@ class PatchReport:
                     lines.append("  " + str(change))
                 if limit is not None and len(self.changes) > limit:
                     lines.append("  ... and %d more" % (len(self.changes) - limit))
+        if self.menu_gates:
+            lines.append("")
+            applied = [g for g in self.menu_gates if g[2]]
+            found = [g for g in self.menu_gates if not g[2]]
+            if applied:
+                lines.append("Suit-menu availability gates FLIPPED (%d):" % len(applied))
+                for path, value, _ in applied:
+                    lines.append("  %s (was %r)" % (path, value))
+            if found:
+                lines.append("Suit-menu availability gates found but not applied "
+                             "(%d) -- use --scope menu:" % len(found))
+                for path, value, _ in found[:20]:
+                    lines.append("  %s = %r" % (path, value))
+                if len(found) > 20:
+                    lines.append("  ... and %d more" % (len(found) - 20))
         if self.mission_gates:
             lines.append("")
             lines.append("Story/mission gates left untouched (%d) -- pass "
@@ -141,6 +175,9 @@ def _walk(node, path, report, clear_mission_gates):
             if isinstance(value, (dict, list)):
                 _walk(value, child_path, report, clear_mission_gates)
                 continue
+
+            if MENU_GATE.fullmatch(key):
+                continue  # handled by _scan_menu_gates over the whole config
 
             if MISSION_GATE.fullmatch(key):
                 if clear_mission_gates and isinstance(value, str) and value:
@@ -165,6 +202,69 @@ def _walk(node, path, report, clear_mission_gates):
     elif isinstance(node, list):
         for index, value in enumerate(node):
             _walk(value, "%s[%d]" % (path, index), report, clear_mission_gates)
+
+
+def _menu_gate_target(key, old):
+    """What a menu gate should become. Names ending in 'locked' invert."""
+    wants_true = not MENU_GATE_LOCKED_SENSE.fullmatch(key)
+    if isinstance(old, bool):
+        return wants_true
+    if isinstance(old, int):
+        return 1 if wants_true else 0
+    return None
+
+
+def _scan_menu_gates(node, path, report, apply_changes):
+    """Find (and optionally flip) suit-menu availability flags anywhere."""
+    if isinstance(node, dict):
+        for key in list(node.keys()):
+            value = node[key]
+            child_path = "%s.%s" % (path, key) if path else key
+            if isinstance(value, (dict, list)):
+                _scan_menu_gates(value, child_path, report, apply_changes)
+                continue
+            if not MENU_GATE.fullmatch(key):
+                continue
+            target = _menu_gate_target(key, value)
+            if apply_changes and target is not None and target != value:
+                node[key] = target
+                report.changes.append(
+                    Change(child_path, key, value, target, "menu_gate",
+                           "open the suit menu"))
+                report.menu_gates.append((child_path, value, True))
+            else:
+                report.menu_gates.append((child_path, value, False))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            _scan_menu_gates(value, "%s[%d]" % (path, index), report, apply_changes)
+
+
+def search(document, pattern, match_values=False):
+    """Find every key (or string value) matching a regex. Returns [(path, value)].
+
+    This is the tool for hunting an undocumented gate: point it at a real
+    config and grep the tree for whatever you suspect gates the menu.
+    """
+    regex = re.compile(pattern, re.IGNORECASE)
+    hits = []
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child = "%s.%s" % (path, key) if path else key
+                if regex.search(key):
+                    hits.append((child, value if not isinstance(
+                        value, (dict, list)) else "<%s>" % type(value).__name__))
+                elif match_values and isinstance(value, str) and regex.search(value):
+                    hits.append((child, value))
+                if isinstance(value, (dict, list)):
+                    walk(value, child)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, "%s[%d]" % (path, index))
+
+    walk(document.get("DATA", document) if isinstance(document, dict) else document, "")
+    return hits
 
 
 def get_data(document):
@@ -195,11 +295,14 @@ def patch(document, scope="suits", clear_mission_gates=False):
     """Patch the document in place. Returns a PatchReport.
 
     scope="suits" touches only DATA.SuitList (the suit menu itself).
+    scope="menu" additionally flips any suit-menu availability flag found
+    anywhere in the config -- the only config-level shot at opening the menu
+    before the game normally hands it over.
     scope="all" walks the whole progression config -- unlocks gadgets, skills
     and anything else gate-shaped, at a correspondingly higher risk.
     """
-    if scope not in ("suits", "all"):
-        raise ValueError("scope must be 'suits' or 'all'")
+    if scope not in ("suits", "menu", "all"):
+        raise ValueError("scope must be 'suits', 'menu' or 'all'")
 
     data = get_data(document)
     report = PatchReport()
@@ -212,10 +315,15 @@ def patch(document, scope="suits", clear_mission_gates=False):
     report.suits_seen = len(suits)
     report.suit_names = [s.get("Name") for s in suits if isinstance(s, dict)]
 
-    if scope == "suits":
-        _walk(data["SuitList"], "SuitList", report, clear_mission_gates)
-    else:
+    if scope == "all":
         _walk(data, "", report, clear_mission_gates)
+    else:
+        _walk(data["SuitList"], "SuitList", report, clear_mission_gates)
+
+    # Menu-availability flags are hunted across the whole config regardless of
+    # scope -- if one exists it is the only lever that opens the menu early, so
+    # it is always worth reporting even when we are not allowed to flip it.
+    _scan_menu_gates(data, "", report, apply_changes=(scope in ("menu", "all")))
 
     return report
 
@@ -259,6 +367,22 @@ def inspect(document):
     lines.append("Dry-run over DATA.SuitList: %d field(s) would change" % probe.changed)
     for rule, count in sorted(probe.by_rule().items()):
         lines.append("  %-14s %d" % (rule, count))
+
+    menu_probe = PatchReport()
+    _scan_menu_gates(data, "", menu_probe, apply_changes=False)
+    lines.append("")
+    if menu_probe.menu_gates:
+        lines.append("Suit-menu availability flags found in this config (%d):"
+                     % len(menu_probe.menu_gates))
+        for path, value, _ in menu_probe.menu_gates[:20]:
+            lines.append("  %s = %r" % (path, value))
+        if len(menu_probe.menu_gates) > 20:
+            lines.append("  ... and %d more" % (len(menu_probe.menu_gates) - 20))
+        lines.append("`--scope menu` would flip these.")
+    else:
+        lines.append("No suit-menu availability flag found in this config.")
+        lines.append("That means the menu is opened by mission/story logic, not")
+        lines.append("by this file -- a config mod cannot make it appear earlier.")
 
     lines.append("")
     lines.append("First 15 suit names:")

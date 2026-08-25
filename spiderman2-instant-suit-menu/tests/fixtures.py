@@ -52,6 +52,11 @@ def make_document():
                      "TokenCost": 10},
                 ]
             },
+            "FrontEndTuning": {
+                "SuitsMenuUnlocked": False,
+                "CanChangeSuit": False,
+                "SuitMenuLocked": True,
+            },
             "MiscTuning": {
                 "SwingSpeedMultiplier": 1.0,
                 "MaxHealth": 100,
