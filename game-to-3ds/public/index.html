@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game to 3DS</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='4' fill='%234cc9f0'/%3E%3Crect x='8' y='6' width='16' height='9' fill='%230f1117'/%3E%3Crect x='10' y='18' width='12' height='8' fill='%230f1117'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span></div>
+      <div>
+        <h1>Game &rarr; 3DS</h1>
+        <p>Upload a game's source. The AI searches every function, rebuilds the game for the Nintendo 3DS, and exports a <code>.cia</code> you can install with FBI.</p>
+      </div>
+    </div>
+    <div id="health" class="health">checking server...</div>
+  </header>
+
+  <main>
+    <section class="card" id="upload-card">
+      <h2><span class="step">1</span> Pick your game</h2>
+      <div id="drop" class="drop" tabindex="0">
+        <p><strong>Drop a folder, files or a .zip here</strong></p>
+        <p class="muted">Source code only (JavaScript/HTML5, Python, Lua/LÖVE, PICO-8, Godot, C/C++, C#, Java...). Compiled binaries and ROMs cannot be converted.</p>
+        <div class="pickers">
+          <label class="btn">Choose files<input type="file" id="files" multiple hidden /></label>
+          <label class="btn">Choose folder<input type="file" id="folder" webkitdirectory directory multiple hidden /></label>
+          <label class="btn">Choose .zip<input type="file" id="zip" accept=".zip,application/zip" hidden /></label>
+        </div>
+      </div>
+      <ul id="filelist" class="filelist"></ul>
+      <div class="grid">
+        <label>Game title <input id="title" maxlength="40" placeholder="Shown on the HOME menu" /></label>
+        <label>Author <input id="author" maxlength="40" placeholder="You" /></label>
+        <label class="wide">Notes for the AI (optional) <textarea id="hints" rows="2" placeholder="e.g. it's a platformer; arrow keys move, space jumps; ignore the level editor"></textarea></label>
+      </div>
+      <div class="actions">
+        <button id="go" class="primary" disabled>Convert to 3DS</button>
+        <span id="upload-status" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card hidden" id="pipeline-card">
+      <h2><span class="step">2</span> Conversion</h2>
+      <ol id="stages" class="stages"></ol>
+      <pre id="log" class="log" aria-live="polite"></pre>
+    </section>
+
+    <section class="card hidden" id="result-card">
+      <h2><span class="step">3</span> Your 3DS game</h2>
+      <div id="downloads" class="downloads"></div>
+      <div id="install" class="install hidden">
+        <h3>Install on your 3DS</h3>
+        <ol>
+          <li>Copy the <code>.cia</code> to your SD card (any folder, e.g. <code>/cias</code>).</li>
+          <li>On the 3DS (custom firmware required) open <strong>FBI</strong> &rarr; <em>SD</em> &rarr; pick the file &rarr; <em>Install CIA</em>.</li>
+          <li>The game appears on the HOME menu. <strong>START</strong> always quits back to the menu.</li>
+        </ol>
+        <p class="muted">No CFW? Use the <code>.3dsx</code> with the Homebrew Launcher instead: copy it to <code>/3ds/</code> on the SD card.</p>
+      </div>
+      <div id="analysis"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>What this really does.</strong> There is no magic recompiler for arbitrary games. The AI reads your source, maps each function to libctru/citro2d calls, writes a C port, and this server compiles it with devkitARM and packages it with makerom. Small 2D games port well; big engine projects come back as a "partial" or "minimal" port with a report of what was dropped.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "game-to-3ds",
+  "version": "0.1.0",
+  "description": "Upload a game's source, let Claude map its functions to a Nintendo 3DS homebrew port, build it with devkitARM and export a .cia",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.123.0",
+    "adm-zip": "^0.5.16",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "zod": "^4.1.0"
+  }
+}

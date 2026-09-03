@@ -1,0 +1,16 @@
+services:
+  game-to-3ds:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Required for real AI analysis. Leave unset and set AI_PROVIDER=mock to
+      # smoke-test the build pipeline with a canned Pong port.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-claude}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5}
+      MAX_REPAIR_ROUNDS: ${MAX_REPAIR_ROUNDS:-3}
+    volumes:
+      - jobs:/data
+volumes:
+  jobs:
