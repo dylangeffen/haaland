@@ -12,10 +12,16 @@ import { writeProject } from "./lib/scaffold.js";
 import { detectToolchain, compileProject, packageCia } from "./lib/build.js";
 import { createJob, getJob, listJobs, publicView, log, setStage, finish, subscribe, STAGES } from "./lib/jobs.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+// G23DS_ASSETS_DIR is set by the desktop launcher when running as a single
+// executable (public/ and templates/ are unpacked there).
+const here = process.env.G23DS_ASSETS_DIR || path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 64);
 const MAX_REPAIR_ROUNDS = Number(process.env.MAX_REPAIR_ROUNDS || 3);
+const DATA_DIR = process.env.DATA_DIR || process.cwd();
+const CONFIG_PATH = path.join(DATA_DIR, "config.json");
+
+loadConfig();
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -26,13 +32,50 @@ const upload = multer({
   limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 400 },
 });
 
-const provider = createProvider();
+let provider = null;
+let providerKey = null;
+function getProvider() {
+  const key = process.env.ANTHROPIC_API_KEY || "";
+  if (!provider || providerKey !== key) { provider = createProvider({ apiKey: key || undefined }); providerKey = key; }
+  return provider;
+}
 let running = 0;
 const queue = [];
 
-app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, provider: provider.name, toolchain: detectToolchain(), maxUploadMb: MAX_UPLOAD_MB, maxRepairRounds: MAX_REPAIR_ROUNDS });
+function healthInfo() {
+  const p = getProvider();
+  return {
+    ok: true, provider: p.name, hasKey: p.name === "mock" || Boolean(process.env.ANTHROPIC_API_KEY),
+    toolchain: detectToolchain(), maxUploadMb: MAX_UPLOAD_MB, maxRepairRounds: MAX_REPAIR_ROUNDS, dataDir: DATA_DIR,
+  };
+}
+
+app.get("/api/health", (_req, res) => res.json(healthInfo()));
+
+// Settings: the API key can be entered in the browser (desktop build) and is
+// stored in config.json inside the data folder. Only local use is intended.
+app.post("/api/settings", (req, res) => {
+  const key = String(req.body?.apiKey || "").trim();
+  if (key && !/^sk-ant-[\w-]{20,}$/.test(key)) return res.status(400).json({ error: "That does not look like an Anthropic API key (sk-ant-...)" });
+  const cfg = readConfig();
+  if (key) { cfg.apiKey = key; process.env.ANTHROPIC_API_KEY = key; } else { delete cfg.apiKey; delete process.env.ANTHROPIC_API_KEY; }
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), { mode: 0o600 });
+  } catch (e) {
+    return res.status(500).json({ error: `Could not save settings: ${e.message}` });
+  }
+  res.json(healthInfo());
 });
+
+function readConfig() {
+  try { return JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8")); } catch { return {}; }
+}
+
+function loadConfig() {
+  const cfg = readConfig();
+  if (cfg.apiKey && !process.env.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = cfg.apiKey;
+}
 
 app.get("/api/jobs", (_req, res) => res.json(listJobs()));
 
@@ -84,7 +127,7 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   const tc = detectToolchain();
   console.log(`game-to-3ds listening on http://localhost:${PORT}`);
-  console.log(`AI provider: ${provider.name}`);
+  console.log(`AI provider: ${getProvider().name}${healthInfo().hasKey ? "" : " (no API key yet - enter one in the browser or set ANTHROPIC_API_KEY)"}`);
   console.log(`Toolchain: compile=${tc.canCompile ? "yes" : "NO (devkitARM/libctru/citro2d missing)"} package=${tc.canPackage ? "yes" : "NO (makerom/bannertool missing)"}`);
 });
 
@@ -145,7 +188,9 @@ async function runJob(job) {
   const inputDir = path.join(job.dir, "input");
   const projectDir = path.join(job.dir, "project");
   const files = {};
+  const provider = getProvider();
   try {
+    if (!healthInfo().hasKey) throw new Error("No Anthropic API key is set. Enter one in the setup box at the top of the page (or set ANTHROPIC_API_KEY) and try again.");
     setStage(job, "upload", "done");
     setStage(job, "extract", "running");
     log(job, "Files stored, scanning project...");

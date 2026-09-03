@@ -60,8 +60,9 @@ You are porting a game to a Nintendo 3DS homebrew application. Hard constraints:
 - Code must compile cleanly under: -Wall -O2 -mword-relocations -ffunction-sections -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -D__3DS__. Avoid VLAs larger than a few KB, huge stack arrays, and undeclared identifiers. Include <3ds.h>, <citro2d.h>, <stdio.h>, <stdlib.h>, <string.h>, <math.h>, <stdbool.h> as needed.
 `;
 
-function makeClient() {
-  return new Anthropic({ timeout: 20 * 60 * 1000, maxRetries: 2 });
+function makeClient(apiKey) {
+  // apiKey undefined -> the SDK resolves ANTHROPIC_API_KEY / an `ant auth login` profile.
+  return new Anthropic({ apiKey, timeout: 20 * 60 * 1000, maxRetries: 2 });
 }
 
 async function structured({ client, system, user, schema, log, label }) {
@@ -112,7 +113,7 @@ function describeInventory(inventory) {
   ].join("\n");
 }
 
-export function createProvider() {
+export function createProvider({ apiKey } = {}) {
   const provider = (process.env.AI_PROVIDER || "claude").toLowerCase();
   if (provider === "mock") {
     return {
@@ -122,7 +123,7 @@ export function createProvider() {
       async repair() { throw new Error("mock provider cannot repair compile errors"); },
     };
   }
-  const client = makeClient();
+  const client = makeClient(apiKey);
   return {
     name: `claude (${MODEL})`,
 

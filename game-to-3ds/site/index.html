@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GameTo3DS - download</title>
+  <meta name="description" content="Download GameTo3DS for Windows: turn a game's source code into a Nintendo 3DS .cia with AI." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='4' fill='%234cc9f0'/%3E%3Crect x='8' y='6' width='16' height='9' fill='%230f1117'/%3E%3Crect x='10' y='18' width='12' height='8' fill='%230f1117'/%3E%3C/svg%3E" />
+  <style>
+    :root { --bg:#0f1117; --panel:#171a23; --panel2:#1f2330; --border:#2b3040; --text:#e8eaf0; --muted:#8b92a5; --accent:#4cc9f0; --pink:#f72585; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+    nav { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--muted); }
+    nav .logo { width:30px; height:38px; border:2px solid var(--accent); border-radius:6px; display:flex; flex-direction:column; gap:3px; padding:3px; }
+    nav .logo span { flex:1; background:var(--accent); border-radius:2px; }
+    nav .logo span:last-child { opacity:.5; }
+    nav .domain { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+    .hero { text-align:center; padding: 56px 0 36px; }
+    h1 { font-size: 44px; margin: 0 0 12px; letter-spacing:-1px; }
+    .hero p { color: var(--muted); max-width: 640px; margin: 0 auto 28px; font-size: 18px; }
+    .dl { display:inline-flex; align-items:center; gap:12px; background:var(--pink); color:#fff; text-decoration:none; padding: 16px 28px; border-radius: 14px; font-weight:700; font-size: 18px; box-shadow: 0 10px 30px rgba(247,37,133,.25); }
+    .dl:hover { filter: brightness(1.08); }
+    .dl small { display:block; font-weight:400; font-size: 12px; opacity:.85; }
+    .alt { margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .alt a { color: var(--accent); }
+    .steps { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 12px; margin: 30px 0; }
+    .step { background:var(--panel); border:1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .step b { display:block; color:var(--accent); font-size: 13px; margin-bottom: 6px; letter-spacing:.5px; text-transform: uppercase; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-top: 18px; }
+    .card h2 { margin: 0 0 10px; font-size: 20px; }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+    ul { padding-left: 20px; } li { margin: 4px 0; }
+    footer { color: var(--muted); font-size: 13px; margin-top: 40px; text-align:center; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav><div class="logo"><span></span><span></span></div><span class="domain">yijdsfgjsgfueagftudsfgyuesfgewuyfgyeifgiyeugyhfui.com</span></nav>
+
+    <section class="hero">
+      <h1>GameTo3DS</h1>
+      <p>Drop in a game's source code. The AI reads every function, rebuilds the game for the Nintendo 3DS, and gives you a <code>.cia</code> to install with FBI.</p>
+      <a class="dl" id="download" href="https://github.com/dylangeffen/haaland/releases/latest/download/GameTo3DS.exe">
+        &#11015; Download for Windows
+        <small>GameTo3DS.exe &middot; Windows 10/11 64-bit &middot; no install needed</small>
+      </a>
+      <p class="alt">Other platforms and source code: <a href="https://github.com/dylangeffen/haaland/tree/claude/game-3ds-converter-website-ul8jzy/game-to-3ds">GitHub</a></p>
+    </section>
+
+    <div class="steps">
+      <div class="step"><b>1 &middot; Run</b>Double-click <code>GameTo3DS.exe</code>. It starts a local server and opens <code>http://localhost:3000</code> in your browser.</div>
+      <div class="step"><b>2 &middot; Upload</b>Drag in your game's folder or .zip and paste your Anthropic API key once in the setup box.</div>
+      <div class="step"><b>3 &middot; Convert</b>Watch the AI map each function to a 3DS port and compile it.</div>
+      <div class="step"><b>4 &middot; Install</b>Copy the <code>.cia</code> to your SD card and install it with FBI.</div>
+    </div>
+
+    <section class="card">
+      <h2>What you need</h2>
+      <ul>
+        <li><strong>An Anthropic API key</strong> (<a href="https://console.anthropic.com/" style="color:var(--accent)">console.anthropic.com</a>). Conversions cost tokens; a small game is usually well under a dollar.</li>
+        <li><strong>devkitPro</strong> with the <code>3ds-dev</code> package for compiling, plus <code>makerom.exe</code> and <code>bannertool.exe</code> copied into <code>C:\devkitPro\tools\bin</code> for the .cia. Without these you still get the analysis and a ready-to-build project zip.</li>
+        <li><strong>A 3DS with custom firmware</strong> to install a .cia, or the Homebrew Launcher for the .3dsx.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>What it can and cannot do</h2>
+      <p>It works on <strong>source code</strong> (JavaScript/HTML5, Python, Lua/LÖVE, PICO-8, Godot, C/C++, C#, Java...). It cannot convert ROMs, .exe files or other compiled games: there are no functions in them to read. Small and medium 2D games port well; big engine projects come back as a partial port with a report of what was dropped.</p>
+    </section>
+
+    <section class="card">
+      <h2>Windows SmartScreen</h2>
+      <p>The executable is not code-signed, so Windows may show "Windows protected your PC". Click <em>More info</em> &rarr; <em>Run anyway</em>. You can verify the file against the checksum on the GitHub release page.</p>
+    </section>
+
+    <footer>Open source &middot; <a href="https://github.com/dylangeffen/haaland">GitHub</a></footer>
+  </div>
+</body>
+</html>

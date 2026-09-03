@@ -6,8 +6,10 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATES = path.join(here, "..", "templates");
+// The desktop build unpacks templates/ into G23DS_ASSETS_DIR.
+const TEMPLATES = process.env.G23DS_ASSETS_DIR
+  ? path.join(process.env.G23DS_ASSETS_DIR, "templates")
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "templates");
 
 export function sanitizeName(name, fallback = "Homebrew Game") {
   const s = String(name || "").replace(/[^\w .'!?-]/g, "").trim().slice(0, 40);

@@ -5,17 +5,24 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
-const DEVKITPRO = process.env.DEVKITPRO || "/opt/devkitpro";
+const WIN = process.platform === "win32";
+const DEVKITPRO = process.env.DEVKITPRO || (WIN ? "C:\\devkitPro" : "/opt/devkitpro");
 const DEVKITARM = process.env.DEVKITARM || path.join(DEVKITPRO, "devkitARM");
+// Extra tool folders: devkitPro's Windows installer ships make in its msys2.
+const TOOL_DIRS = [
+  path.join(DEVKITARM, "bin"),
+  path.join(DEVKITPRO, "tools", "bin"),
+  ...(WIN ? [path.join(DEVKITPRO, "msys2", "usr", "bin")] : ["/usr/local/bin"]),
+];
 
 function which(bin) {
-  const candidates = [
-    ...(process.env.PATH || "").split(path.delimiter).map((d) => path.join(d, bin)),
-    path.join(DEVKITPRO, "tools", "bin", bin),
-    path.join(DEVKITARM, "bin", bin),
-    path.join("/usr/local/bin", bin),
-  ];
-  return candidates.find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } }) || null;
+  const names = WIN ? [`${bin}.exe`, bin] : [bin];
+  const dirs = [...(process.env.PATH || "").split(path.delimiter), ...TOOL_DIRS];
+  for (const d of dirs) for (const n of names) {
+    const p = path.join(d, n);
+    try { if (fs.statSync(p).isFile()) return p; } catch { /* keep looking */ }
+  }
+  return null;
 }
 
 export function detectToolchain() {
@@ -44,7 +51,7 @@ function run(cmd, args, { cwd, log, timeoutMs = 10 * 60 * 1000 }) {
       ...process.env,
       DEVKITPRO,
       DEVKITARM,
-      PATH: [path.join(DEVKITARM, "bin"), path.join(DEVKITPRO, "tools", "bin"), process.env.PATH || ""].join(path.delimiter),
+      PATH: [...TOOL_DIRS, process.env.PATH || ""].join(path.delimiter),
     };
     let out = "";
     const child = spawn(cmd, args, { cwd, env });

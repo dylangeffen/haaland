@@ -20,6 +20,16 @@
   </header>
 
   <main>
+    <section class="card hidden" id="setup-card">
+      <h2><span class="step">0</span> One-time setup</h2>
+      <p class="muted">The AI analysis runs on Claude. Paste an Anthropic API key from <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>. It is stored only on this computer, in the app's data folder.</p>
+      <div class="actions">
+        <input id="apikey" type="password" placeholder="sk-ant-..." style="flex:1" autocomplete="off" />
+        <button id="savekey" class="primary">Save key</button>
+        <span id="setup-status" class="muted"></span>
+      </div>
+    </section>
+
     <section class="card" id="upload-card">
       <h2><span class="step">1</span> Pick your game</h2>
       <div id="drop" class="drop" tabindex="0">

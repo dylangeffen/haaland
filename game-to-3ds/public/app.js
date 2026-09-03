@@ -8,18 +8,32 @@ let health = null;
 
 init();
 
+function renderHealth(h) {
+  health = h;
+  const tc = h.toolchain;
+  const el = $("#health");
+  const parts = [`AI: ${h.hasKey ? h.provider : "API key missing"}`, `compile: ${tc.canCompile ? "ready" : "missing"}`, `.cia: ${tc.canPackage ? "ready" : "missing"}`];
+  el.textContent = parts.join(" · ");
+  el.className = "health " + (h.hasKey && tc.canCompile && tc.canPackage ? "ok" : "warn");
+  el.title = tc.canCompile && tc.canPackage ? "Full pipeline available" : "Toolchain incomplete: compile/.cia stages will be skipped; you can still download the generated 3DS project.";
+  $("#setup-card").classList.toggle("hidden", h.hasKey);
+}
+
 async function init() {
   try {
-    health = await (await fetch("/api/health")).json();
-    const tc = health.toolchain;
-    const el = $("#health");
-    const parts = [`AI: ${health.provider}`, `compile: ${tc.canCompile ? "ready" : "missing"}`, `.cia: ${tc.canPackage ? "ready" : "missing"}`];
-    el.textContent = parts.join(" · ");
-    el.className = "health " + (tc.canCompile && tc.canPackage ? "ok" : "warn");
-    el.title = tc.canCompile && tc.canPackage ? "Full pipeline available" : "Toolchain incomplete: compile/.cia stages will be skipped; you can still download the generated 3DS project.";
+    renderHealth(await (await fetch("/api/health")).json());
   } catch {
     $("#health").textContent = "server unreachable";
   }
+  $("#savekey").addEventListener("click", async () => {
+    $("#setup-status").textContent = "saving...";
+    const res = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: $("#apikey").value }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) { $("#setup-status").textContent = body.error || "failed"; return; }
+    $("#apikey").value = "";
+    $("#setup-status").textContent = "saved";
+    renderHealth(body);
+  });
 
   const drop = $("#drop");
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));

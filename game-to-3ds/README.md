@@ -26,7 +26,30 @@ upload ─▶ extract ─▶ scan functions ─▶ AI analysis ─▶ AI port (C
 
 ## Run it
 
-### With Docker (full pipeline, recommended)
+### Windows app (GameTo3DS.exe)
+
+A single-file Windows build lives on the GitHub Releases page, and the
+download site in `site/` (for `yijdsfgjsgfueagftudsfgyuesfgewuyfgyeifgiyeugyhfui.com`)
+links to it:
+
+```
+https://github.com/dylangeffen/haaland/releases/latest/download/GameTo3DS.exe
+```
+
+Double-click it: it starts the server, opens `http://localhost:3000`, and asks
+for your Anthropic API key once (saved in `%LOCALAPPDATA%\GameTo3DS\config.json`).
+For compiling and `.cia` output on Windows, install
+[devkitPro](https://devkitpro.org/wiki/Getting_Started) with `3ds-dev` and copy
+`makerom.exe` and `bannertool.exe` into `C:\devkitPro\tools\bin`.
+
+Build it yourself with `npm run build:exe:win` (from any OS; it downloads the
+matching Windows Node binary) or `npm run build:exe` for the current OS. Pushing a
+tag such as `v0.1.0` runs `.github/workflows/release-exe.yml`, which builds the
+exe on a Windows runner and attaches it to a GitHub Release. The download site
+is deployed to GitHub Pages by `.github/workflows/deploy-download-site.yml`
+(manual trigger); point the domain's DNS at GitHub Pages and keep `site/CNAME`.
+
+### With Docker (full pipeline, recommended for servers)
 
 ```bash
 cd game-to-3ds

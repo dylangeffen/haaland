@@ -7,14 +7,22 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:exe": "node scripts/build-exe.mjs",
+    "build:exe:win": "node scripts/build-exe.mjs --win"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",
     "adm-zip": "^0.5.16",
     "express": "^4.21.2",
     "multer": "^2.0.2",
     "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
   }
 }
